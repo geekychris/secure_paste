@@ -1,0 +1,23 @@
+# Build file for Jenkins pr-check / `cws build run <step>` (headless Linux, arm64 and amd64).
+# Maven Spring Boot app (Java 21). The test suite runs on in-memory H2 (see
+# src/test/resources/application-test.yml), so no Postgres is needed and
+# SPRING_DATASOURCE_* must NOT be exported: the test profile pins the H2 driver and a
+# Postgres URL override would break it.
+# Nothing is excluded: all tests run without devices, GUI or external services
+# (FakeSmtpServer is an in-process fake). Docker/Kubernetes deploy scripts are not built
+# here; build the image on a machine with Docker via `docker build -t secure-paste .`.
+stack: maven-spring-boot
+java: 21
+
+setup:
+  - java -version
+  - mvn -B -v
+
+build:
+  - mvn -B -q -DskipTests package
+
+test:
+  - mvn -B test
+
+verify:
+  - mvn -B verify
