@@ -1,6 +1,8 @@
 package com.securepaste.config;
 
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -43,9 +45,16 @@ public class SecurityConfig {
      * Allows public access to most endpoints while protecting administrative functions.
      */
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, Environment env) throws Exception {
+        // The H2 console is a development convenience: opt in with the "dev"
+        // profile (which also enables it in application.yml). Off by default.
+        boolean dev = env.acceptsProfiles(Profiles.of("dev"));
         http
-            .authorizeHttpRequests(authz -> authz
+            .authorizeHttpRequests(authz -> {
+                if (dev) {
+                    authz.requestMatchers("/h2-console/**").permitAll();
+                }
+                authz
                 // Public API endpoints
                 .requestMatchers("/api/pastes/**").permitAll()
                 .requestMatchers("/api-docs/**").permitAll()
@@ -66,16 +75,18 @@ public class SecurityConfig {
                 .requestMatchers("/connect/**").permitAll()
                 .requestMatchers("/connect").permitAll()
                 
-                // Development endpoints
-                .requestMatchers("/h2-console/**").permitAll()
+                .requestMatchers("/js/**").permitAll()
+                .requestMatchers("/api/config", "/api/mail/status").permitAll()
+                .requestMatchers("/favicon.ico").permitAll()
+                .requestMatchers("/error").permitAll()
                 .requestMatchers("/actuator/health").permitAll()
                 
                 // Management endpoints (require authentication)
                 .requestMatchers("/actuator/**").hasRole("ADMIN")
                 
-                // Allow everything else for now (we'll secure later if needed)
-                .anyRequest().permitAll()
-            )
+                // Deny everything not listed above
+                .anyRequest().denyAll();
+            })
             // CSRF protects the browser form POSTs (the Reveal button on
             // /paste/{id}/reveal, login and logout). The token lives in a
             // cookie (double submit), so no server session is needed and a
@@ -90,7 +101,9 @@ public class SecurityConfig {
             .csrf(csrf -> csrf
                 .csrfTokenRepository(new CookieCsrfTokenRepository())
                 .ignoringRequestMatchers("/api/**")
-                .ignoringRequestMatchers("/h2-console/**")
+                .ignoringRequestMatchers(dev
+                    ? new AntPathRequestMatcher("/h2-console/**")
+                    : request -> false)
             )
             .headers(headers -> headers
                 .frameOptions(frameOptions -> frameOptions.sameOrigin()) // Allow H2 console frames

@@ -133,7 +133,7 @@ A secure, feature-rich pastebin service built with Spring Boot, offering both RE
 4. **Access the application**
    - Web UI: http://localhost:8080
    - API Documentation: http://localhost:8080/swagger-ui.html
-   - H2 Console: http://localhost:8080/h2-console
+   - H2 Console (opt-in, off by default): run with `--spring.profiles.active=dev`, then http://localhost:8080/h2-console
 
 ### Docker Setup
 
