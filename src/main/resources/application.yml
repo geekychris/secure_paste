@@ -22,10 +22,10 @@ spring:
         dialect: org.hibernate.dialect.H2Dialect
         format_sql: true
   
-  # H2 Console (for development)
+  # H2 Console: off by default; enabled only by the "dev" profile below
   h2:
     console:
-      enabled: true
+      enabled: false
       path: /h2-console
 
   # Security configuration
@@ -80,6 +80,17 @@ securepaste:
     site-name: ${SECUREPASTE_SITE_NAME:}
   # This URL will be used for generating paste links in the UI
   # For development, this defaults to localhost with the configured port
+
+---
+# Dev profile (explicit opt-in: --spring.profiles.active=dev): H2 web console
+spring:
+  config:
+    activate:
+      on-profile: dev
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
 
 ---
 # Production profile (for standalone deployments)
